@@ -1,0 +1,60 @@
+insert into public.cleaning_locations (name, display_order)
+values
+  ('Lavanderia / Porta de Entrada', 1),
+  ('Área Externa / Águas', 2),
+  ('Corredor 3', 3),
+  ('Corredor 2', 4),
+  ('Corredor 1', 5),
+  ('Escadas', 6),
+  ('Banheiros / Sala de Estudo', 7),
+  ('Hall', 8),
+  ('Cozinha', 9)
+on conflict (name) do update
+set display_order = excluded.display_order,
+    is_active = true;
+
+insert into public.students (full_name)
+values
+  ('Adrian Cailan Friedrich'),
+  ('André Ferrera Seco'),
+  ('Artur Minussi da Costa'),
+  ('Augusto Borges dos Anjos'),
+  ('Augusto da Rosa Hamester'),
+  ('Benhur Silva de Oliveira'),
+  ('Bruno Andres Silveira Pereira'),
+  ('Bruno Marques Trojan'),
+  ('Carlos Daniel Henckes de Souza'),
+  ('Celso Mathias Fabris Espírito Santo'),
+  ('Davi Richardt Berger'),
+  ('Enzo Arthur Hammes Hendges'),
+  ('Fernando Produratti Kemmerich'),
+  ('Francisco Toscani Vielmo'),
+  ('Gabriel Pedra da Silva'),
+  ('Guilherme Willian Carpowiski de Lima'),
+  ('Guilherme Worm da Costa'),
+  ('Gustavo Carvalho Campos'),
+  ('João Arthur Schneider de Oliveira'),
+  ('João Gabriel Munhós de Campos'),
+  ('João Pedro Porto de Almeida'),
+  ('João Vitor Nardes Ssibet'),
+  ('Kauã Adolfo Zago'),
+  ('Kauã Ariel Siqueira de Almeida'),
+  ('Kauê Machado de Munhoz'),
+  ('Kaue Schoenfeldt Zimermann'),
+  ('Leonidas do Amarante de Assis Brasil'),
+  ('Luis Eduardo de Moraes Ferrão'),
+  ('Luciano Telles Fagundes Filho'),
+  ('Marcos Emanuel Medeiros Gonçalves'),
+  ('Mathias Almeida de Siqueira'),
+  ('Matheus Almeida de Siqueira'),
+  ('Murilo Henrique Gehlen'),
+  ('Pedro Machado Barbosa'),
+  ('Pedro Sales Nicola'),
+  ('Ruan Pablo Ceron Morin'),
+  ('Samuel Bley Toniasso'),
+  ('Talisson Felipe Bugs'),
+  ('Thiago Atzler Pivetta'),
+  ('Thiago Leonardo Quiteiro Simon'),
+  ('Vinícius Gabriel Müller')
+on conflict (full_name) do update
+set is_active = true;
