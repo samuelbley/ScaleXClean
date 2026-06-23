@@ -14,7 +14,8 @@ export type CleaningAssignmentStatus =
   | "missed"
   | "excused"
   | "justification_denied"
-  | "reassigned";
+  | "reassigned"
+  | "cancelled";
 
 type AttendanceStatus = "completed" | "missed" | "excused";
 type ScheduleStatus = "draft" | "published" | "completed" | "cancelled";
@@ -230,8 +231,12 @@ export type Database = {
         Row: {
           created_at: string;
           ends_on: string;
+          cancellation_reason: string | null;
+          cancelled_at: string | null;
           id: string;
+          generated_by_auth_user_id: string | null;
           notes: string | null;
+          revision: number;
           starts_on: string;
           status: ScheduleStatus;
           title: string;
@@ -240,8 +245,12 @@ export type Database = {
         Insert: {
           created_at?: string;
           ends_on: string;
+          cancellation_reason?: string | null;
+          cancelled_at?: string | null;
           id?: string;
+          generated_by_auth_user_id?: string | null;
           notes?: string | null;
+          revision?: number;
           starts_on: string;
           status?: ScheduleStatus;
           title: string;
@@ -250,8 +259,12 @@ export type Database = {
         Update: {
           created_at?: string;
           ends_on?: string;
+          cancellation_reason?: string | null;
+          cancelled_at?: string | null;
           id?: string;
+          generated_by_auth_user_id?: string | null;
           notes?: string | null;
+          revision?: number;
           starts_on?: string;
           status?: ScheduleStatus;
           title?: string;
@@ -476,9 +489,80 @@ export type Database = {
         };
         Returns: string;
       };
+      admin_cancel_schedule: {
+        Args: {
+          p_schedule_id: string;
+          p_reason?: string | null;
+        };
+        Returns: void;
+      };
+      admin_regenerate_assignment: {
+        Args: {
+          p_assignment_id: string;
+        };
+        Returns: void;
+      };
+      admin_regenerate_day: {
+        Args: {
+          p_schedule_id: string;
+          p_assigned_on: string;
+        };
+        Returns: number;
+      };
+      admin_update_assignment: {
+        Args: {
+          p_assignment_id: string;
+          p_student_id?: string | null;
+          p_location_id?: string | null;
+          p_assigned_on?: string | null;
+        };
+        Returns: void;
+      };
       apply_absence_warning: {
         Args: {
           p_student_id: string;
+        };
+        Returns: void;
+      };
+      cancel_my_volunteering: {
+        Args: {
+          p_volunteering_id: string;
+        };
+        Returns: void;
+      };
+      reject_cleaning: {
+        Args: {
+          p_assignment_id: string;
+          p_reason?: string | null;
+        };
+        Returns: void;
+      };
+      review_justification: {
+        Args: {
+          p_justification_id: string;
+          p_approved: boolean;
+          p_notes?: string | null;
+        };
+        Returns: void;
+      };
+      submit_cleaning: {
+        Args: {
+          p_assignment_id: string;
+          p_description: string;
+          p_photos: Json;
+        };
+        Returns: string;
+      };
+      submit_justification: {
+        Args: {
+          p_assignment_id: string;
+          p_reason: string;
+        };
+        Returns: string;
+      };
+      validate_cleaning: {
+        Args: {
+          p_assignment_id: string;
         };
         Returns: void;
       };

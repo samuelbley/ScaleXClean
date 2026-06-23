@@ -26,8 +26,8 @@ const submitSchema = z.object({
 type SubmitFormData = z.infer<typeof submitSchema>;
 
 function validateImages(images: File[]) {
-  if (images.length === 0) {
-    return "Anexe pelo menos uma foto.";
+  if (images.length !== 2) {
+    return "Anexe exatamente 2 fotos.";
   }
 
   const invalidExtension = images.find((image) => {
@@ -189,7 +189,8 @@ export function StudentSubmitCleaningPage() {
                   type="file"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Formatos permitidos: JPG, JPEG, PNG e WEBP. Cada foto pode ter até 20 MB.
+                  Envie exatamente 2 fotos. Formatos permitidos: JPG, JPEG, PNG e WEBP.
+                  Cada foto pode ter até 20 MB.
                 </p>
                 {imageError ? (
                   <p className="text-sm text-destructive">{imageError}</p>

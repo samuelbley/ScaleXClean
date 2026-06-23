@@ -76,6 +76,7 @@ function mapSchedule(row: AnyRecord | null | undefined): AdminSchedule | null {
     startsOn: readString(row, "starts_on"),
     endsOn: readString(row, "ends_on"),
     status: readString(row, "status"),
+    revision: readNumber(row, "revision"),
   };
 }
 
@@ -129,31 +130,111 @@ export async function fetchAdminDashboardStats(): Promise<AdminDashboardStats> {
     activeStudents,
     weeklyAssignments,
     pendingCleanings,
+    submittedCleanings,
     completedCleanings,
+    rejectedCleanings,
     missedCleanings,
+    excusedAbsences,
     pendingJustifications,
     warnings,
     volunteerings,
+    assignmentRows,
+    volunteeringRows,
   ] = await Promise.all([
     getCount("students", { column: "is_active", value: true }),
     getCount("cleaning_assignments"),
     getCount("cleaning_assignments", { column: "status", value: "scheduled" }),
+    getCount("cleaning_assignments", { column: "status", value: "submitted" }),
     getCount("cleaning_assignments", { column: "status", value: "completed" }),
+    getCount("cleaning_assignments", { column: "status", value: "missed" }),
     getCountIn("cleaning_assignments", "status", ["missed", "justification_denied"]),
+    getCount("cleaning_assignments", { column: "status", value: "excused" }),
     getCount("cleaning_justifications", { column: "status", value: "pending" }),
     getCount("student_warnings"),
     getCount("student_volunteerings"),
+    supabase
+      .from("cleaning_assignments")
+      .select("status, students(id, full_name)")
+      .not("student_id", "is", null),
+    supabase
+      .from("student_volunteerings")
+      .select("status, students(id, full_name)")
+      .eq("status", "completed"),
   ]);
+
+  if (assignmentRows.error) throw assignmentRows.error;
+  if (volunteeringRows.error) throw volunteeringRows.error;
+
+  const compliance = new Map<
+    string,
+    { studentId: string; fullName: string; total: number; completed: number }
+  >();
+
+  for (const row of assignmentRows.data ?? []) {
+    const student = asRecord((row as AnyRecord).students);
+    const studentId = readString(student ?? {}, "id");
+    if (!studentId) continue;
+    const current =
+      compliance.get(studentId) ??
+      {
+        studentId,
+        fullName: readString(student ?? {}, "full_name"),
+        total: 0,
+        completed: 0,
+      };
+    current.total += 1;
+    if ((row as AnyRecord).status === "completed") {
+      current.completed += 1;
+    }
+    compliance.set(studentId, current);
+  }
+
+  const participation = new Map<string, { studentId: string; fullName: string; score: number }>();
+  for (const item of compliance.values()) {
+    participation.set(item.studentId, {
+      studentId: item.studentId,
+      fullName: item.fullName,
+      score: item.completed,
+    });
+  }
+
+  for (const row of volunteeringRows.data ?? []) {
+    const student = asRecord((row as AnyRecord).students);
+    const studentId = readString(student ?? {}, "id");
+    if (!studentId) continue;
+    const current =
+      participation.get(studentId) ??
+      {
+        studentId,
+        fullName: readString(student ?? {}, "full_name"),
+        score: 0,
+      };
+    current.score += 1;
+    participation.set(studentId, current);
+  }
 
   return {
     activeStudents,
     weeklyAssignments,
     pendingCleanings,
+    submittedCleanings,
     completedCleanings,
+    rejectedCleanings,
     missedCleanings,
+    excusedAbsences,
     pendingJustifications,
     warnings,
     volunteerings,
+    studentCompliance: Array.from(compliance.values())
+      .map((item) => ({
+        ...item,
+        percentage: item.total === 0 ? 0 : Math.round((item.completed / item.total) * 100),
+      }))
+      .sort((a, b) => b.percentage - a.percentage)
+      .slice(0, 8),
+    participationRanking: Array.from(participation.values())
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 8),
   };
 }
 
@@ -230,6 +311,103 @@ export async function fetchLatestScheduleAssignments(): Promise<AdminAssignment[
   return (data ?? []).map(mapAssignment).filter(Boolean) as AdminAssignment[];
 }
 
+export async function fetchSchedules(): Promise<AdminSchedule[]> {
+  const { data, error } = await supabase
+    .from("cleaning_schedules")
+    .select("id, title, starts_on, ends_on, status, revision")
+    .order("starts_on", { ascending: false })
+    .order("revision", { ascending: false })
+    .limit(80);
+
+  if (error) throw error;
+
+  return (data ?? []).map(mapSchedule).filter(Boolean) as AdminSchedule[];
+}
+
+export async function fetchScheduleAssignments(
+  scheduleId: string | null
+): Promise<AdminAssignment[]> {
+  if (!scheduleId) {
+    return fetchLatestScheduleAssignments();
+  }
+
+  const { data, error } = await supabase
+    .from("cleaning_assignments")
+    .select(
+      "id, assigned_on, status, notes, cleaning_schedules(id, title, starts_on, ends_on, status, revision), cleaning_locations(id, name, display_order), students(id, full_name, is_active, created_at)"
+    )
+    .eq("schedule_id", scheduleId)
+    .order("assigned_on")
+    .order("display_order", {
+      referencedTable: "cleaning_locations",
+      ascending: true,
+    });
+
+  if (error) throw error;
+
+  return (data ?? []).map(mapAssignment).filter(Boolean) as AdminAssignment[];
+}
+
+export async function fetchLocations(): Promise<AdminLocation[]> {
+  const { data, error } = await supabase
+    .from("cleaning_locations")
+    .select("id, name, display_order")
+    .eq("is_active", true)
+    .order("display_order");
+
+  if (error) throw error;
+
+  return (data ?? []).map(mapLocation).filter(Boolean) as AdminLocation[];
+}
+
+export async function updateAssignment(params: {
+  assignmentId: string;
+  studentId?: string | null;
+  locationId?: string | null;
+  assignedOn?: string | null;
+}) {
+  const { error } = await supabase.rpc("admin_update_assignment", {
+    p_assignment_id: params.assignmentId,
+    p_student_id: params.studentId ?? null,
+    p_location_id: params.locationId ?? null,
+    p_assigned_on: params.assignedOn ?? null,
+  });
+
+  if (error) throw error;
+}
+
+export async function cancelSchedule(params: {
+  scheduleId: string;
+  reason?: string;
+}) {
+  const { error } = await supabase.rpc("admin_cancel_schedule", {
+    p_schedule_id: params.scheduleId,
+    p_reason: params.reason ?? null,
+  });
+
+  if (error) throw error;
+}
+
+export async function regenerateAssignment(assignmentId: string) {
+  const { error } = await supabase.rpc("admin_regenerate_assignment", {
+    p_assignment_id: assignmentId,
+  });
+
+  if (error) throw error;
+}
+
+export async function regenerateDay(params: {
+  scheduleId: string;
+  assignedOn: string;
+}) {
+  const { error } = await supabase.rpc("admin_regenerate_day", {
+    p_schedule_id: params.scheduleId,
+    p_assigned_on: params.assignedOn,
+  });
+
+  if (error) throw error;
+}
+
 export async function fetchCleanings(): Promise<AdminAssignment[]> {
   const { data, error } = await supabase
     .from("cleaning_assignments")
@@ -245,41 +423,23 @@ export async function fetchCleanings(): Promise<AdminAssignment[]> {
 }
 
 export async function validateCleaning(assignmentId: string) {
-  const { error: updateError } = await supabase
-    .from("cleaning_assignments")
-    .update({ status: "completed" })
-    .eq("id", assignmentId);
-
-  if (updateError) throw updateError;
-
-  const { error: logError } = await supabase.from("cleaning_attendance_logs").insert({
-    assignment_id: assignmentId,
-    status: "completed",
-    notes: "Limpeza validada pelo administrador.",
+  const { error } = await supabase.rpc("validate_cleaning", {
+    p_assignment_id: assignmentId,
   });
 
-  if (logError) throw logError;
+  if (error) throw error;
 }
 
 export async function rejectCleaning(params: {
   assignmentId: string;
   reason?: string;
 }) {
-  const reason = params.reason || "Limpeza reprovada pelo administrador.";
-  const { error: updateError } = await supabase
-    .from("cleaning_assignments")
-    .update({ status: "missed", notes: reason })
-    .eq("id", params.assignmentId);
-
-  if (updateError) throw updateError;
-
-  const { error: logError } = await supabase.from("cleaning_attendance_logs").insert({
-    assignment_id: params.assignmentId,
-    status: "missed",
-    notes: reason,
+  const { error } = await supabase.rpc("reject_cleaning", {
+    p_assignment_id: params.assignmentId,
+    p_reason: params.reason ?? null,
   });
 
-  if (logError) throw logError;
+  if (error) throw error;
 }
 
 export async function fetchJustifications(): Promise<AdminJustification[]> {
@@ -310,30 +470,13 @@ export async function reviewJustification(params: {
   reviewerId: string | null;
   notes?: string;
 }) {
-  const status = params.approved ? "approved" : "denied";
-  const assignmentStatus = params.approved ? "excused" : "justification_denied";
-
-  const { error } = await supabase
-    .from("cleaning_justifications")
-    .update({
-      status,
-      reviewed_by: params.reviewerId,
-      reviewed_at: new Date().toISOString(),
-      review_notes:
-        params.notes ?? (params.approved ? "Justificativa aprovada." : "Justificativa negada."),
-    })
-    .eq("id", params.id);
+  const { error } = await supabase.rpc("review_justification", {
+    p_justification_id: params.id,
+    p_approved: params.approved,
+    p_notes: params.notes ?? null,
+  });
 
   if (error) throw error;
-
-  if (params.assignmentId) {
-    const { error: assignmentError } = await supabase
-      .from("cleaning_assignments")
-      .update({ status: assignmentStatus })
-      .eq("id", params.assignmentId);
-
-    if (assignmentError) throw assignmentError;
-  }
 }
 
 export async function fetchWarnings(): Promise<AdminWarning[]> {

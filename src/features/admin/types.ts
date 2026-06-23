@@ -17,6 +17,7 @@ export type AdminSchedule = {
   startsOn: string;
   endsOn: string;
   status: string;
+  revision?: number;
 };
 
 export type AdminAssignment = {
@@ -73,8 +74,23 @@ export type AdminDashboardStats = {
   weeklyAssignments: number;
   pendingCleanings: number;
   completedCleanings: number;
+  submittedCleanings: number;
+  rejectedCleanings: number;
   missedCleanings: number;
+  excusedAbsences: number;
   pendingJustifications: number;
   warnings: number;
   volunteerings: number;
+  studentCompliance: Array<{
+    studentId: string;
+    fullName: string;
+    total: number;
+    completed: number;
+    percentage: number;
+  }>;
+  participationRanking: Array<{
+    studentId: string;
+    fullName: string;
+    score: number;
+  }>;
 };

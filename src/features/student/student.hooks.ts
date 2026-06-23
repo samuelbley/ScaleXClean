@@ -10,6 +10,7 @@ import {
   justifyAbsence,
   submitCleaning,
   acceptVolunteering,
+  cancelMyVolunteering,
   fetchAvailableVolunteerings,
   fetchStudentAbsences,
 } from "@/features/student/student.service";
@@ -113,6 +114,20 @@ export function useAcceptVolunteering(studentId: string | null | undefined) {
 
   return useMutation({
     mutationFn: acceptVolunteering,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: studentQueryKeys.availableVolunteerings });
+      if (studentId) {
+        void queryClient.invalidateQueries({ queryKey: ["student", studentId] });
+      }
+    },
+  });
+}
+
+export function useCancelMyVolunteering(studentId: string | null | undefined) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: cancelMyVolunteering,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: studentQueryKeys.availableVolunteerings });
       if (studentId) {

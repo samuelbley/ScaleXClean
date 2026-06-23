@@ -4,6 +4,7 @@ import { supabase } from "@/services/supabase/client";
 import {
   getCurrentUserProfile,
   signInWithEmailAndPassword,
+  signUpWithEmailAndPassword,
   signOut as signOutFromSupabase,
 } from "@/features/auth/auth.service";
 import { AuthContext, type AuthContextValue } from "@/features/auth/auth-context";
@@ -114,6 +115,25 @@ export function AuthProvider({ children }: PropsWithChildren) {
     [refreshProfile]
   );
 
+  const signup = useCallback(
+    async (input: { fullName: string; email: string; password: string }) => {
+      const { session, user } = await signUpWithEmailAndPassword(input);
+
+      setAuthState((currentState) => ({
+        ...currentState,
+        session,
+        user: user ?? session?.user ?? null,
+      }));
+
+      if (!session) {
+        return null;
+      }
+
+      return refreshProfile();
+    },
+    [refreshProfile]
+  );
+
   const logout = useCallback(async () => {
     await signOutFromSupabase();
     setAuthState({
@@ -129,10 +149,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
     () => ({
       ...authState,
       login,
+      signup,
       logout,
       refreshProfile,
     }),
-    [authState, login, logout, refreshProfile]
+    [authState, login, logout, refreshProfile, signup]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -44,6 +44,28 @@ export async function signInWithEmailAndPassword(credentials: {
   return data;
 }
 
+export async function signUpWithEmailAndPassword(input: {
+  fullName: string;
+  email: string;
+  password: string;
+}) {
+  const { data, error } = await supabase.auth.signUp({
+    email: input.email,
+    password: input.password,
+    options: {
+      data: {
+        full_name: input.fullName,
+      },
+    },
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
 export async function signOut() {
   const { error } = await supabase.auth.signOut();
 

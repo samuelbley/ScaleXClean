@@ -12,9 +12,33 @@ alter table public.cleaning_assignments
   );
 
 drop index if exists cleaning_assignments_unique_student_per_schedule_idx;
+with duplicated_active_assignments as (
+  select
+    id,
+    row_number() over (
+      partition by schedule_id, student_id
+      order by assigned_on, created_at, id
+    ) as duplicate_position
+  from public.cleaning_assignments
+  where student_id is not null
+    and status in ('scheduled', 'reassigned')
+)
+update public.cleaning_assignments ca
+  set student_id = null,
+      status = 'unassigned',
+      notes = concat_ws(
+        ' ',
+        nullif(ca.notes, ''),
+        'Aluno removido automaticamente para corrigir duplicidade antiga na mesma escala.'
+      )
+from duplicated_active_assignments duplicated
+where ca.id = duplicated.id
+  and duplicated.duplicate_position > 1;
+
 create unique index cleaning_assignments_unique_student_per_schedule_idx
   on public.cleaning_assignments (schedule_id, student_id)
-  where student_id is not null;
+  where student_id is not null
+    and status in ('scheduled', 'reassigned');
 
 drop index if exists cleaning_schedules_unique_period_idx;
 create unique index cleaning_schedules_unique_period_idx

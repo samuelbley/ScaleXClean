@@ -368,8 +368,8 @@ export async function fetchStudentJustifications(studentId: string) {
 }
 
 function assertImagesAreValid(images: File[]) {
-  if (images.length === 0) {
-    throw new Error("Anexe pelo menos uma foto.");
+  if (images.length !== 2) {
+    throw new Error("Anexe exatamente 2 fotos.");
   }
 
   for (const image of images) {
@@ -463,59 +463,34 @@ export async function submitCleaning(input: SubmitCleaningInput) {
     });
   }
 
-  const firstPhoto = uploadedPhotos[0];
+  const { error: submitError } = await supabase.rpc("submit_cleaning", {
+    p_assignment_id: input.assignmentId,
+    p_description: input.description,
+    p_photos: uploadedPhotos.map((photo) => ({
+      imagePath: photo.imagePath,
+      imageSizeBytes: photo.imageSizeBytes,
+      imageMimeType: photo.imageMimeType,
+    })),
+  });
 
-  if (!firstPhoto) {
-    throw new Error("Nenhuma foto válida para salvar.");
-  }
-
-  const { data: submission, error: insertError } = await supabase
-    .from("cleaning_submissions")
-    .insert({
-      assignment_id: input.assignmentId,
-      student_id: input.studentId,
-      description: input.description,
-      image_path: firstPhoto.imagePath,
-      image_size_bytes: firstPhoto.imageSizeBytes,
-      image_mime_type: firstPhoto.imageMimeType,
-    })
-    .select("id")
-    .single();
-
-  if (insertError) throw insertError;
-  input.onProgress?.(94);
-
-  const { error: photosError } = await supabase.from("cleaning_submission_photos").insert(
-    uploadedPhotos.map((photo) => ({
-      submission_id: submission.id,
-      assignment_id: input.assignmentId,
-      student_id: input.studentId,
-      image_path: photo.imagePath,
-      image_size_bytes: photo.imageSizeBytes,
-      image_mime_type: photo.imageMimeType,
-    }))
-  );
-
-  if (photosError) throw photosError;
-  input.onProgress?.(97);
-
-  const { error: updateError } = await supabase
-    .from("cleaning_assignments")
-    .update({ status: "submitted", notes: input.description })
-    .eq("id", input.assignmentId)
-    .eq("student_id", input.studentId);
-
-  if (updateError) throw updateError;
+  if (submitError) throw submitError;
   input.onProgress?.(100);
 }
 
 export async function justifyAbsence(input: JustifyAbsenceInput) {
-  const { error } = await supabase.from("cleaning_justifications").insert({
-    assignment_id: input.assignmentId,
-    student_id: input.studentId,
-    reason: input.reason,
-    status: "pending",
+  const { error } = await supabase.rpc("submit_justification", {
+    p_assignment_id: input.assignmentId,
+    p_reason: input.reason,
   });
 
   if (error) throw error;
 }
+
+export async function cancelMyVolunteering(volunteeringId: string) {
+  const { error } = await supabase.rpc("cancel_my_volunteering", {
+    p_volunteering_id: volunteeringId,
+  });
+
+  if (error) throw error;
+}
+

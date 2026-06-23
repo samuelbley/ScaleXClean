@@ -216,5 +216,5 @@ create trigger apply_existing_volunteering_credit_after_miss
   for each row
   execute function public.apply_existing_volunteering_credit_after_miss();
 
-select public.apply_absence_warning(student_id)
+select public.apply_absence_warning(id)
 from public.students;

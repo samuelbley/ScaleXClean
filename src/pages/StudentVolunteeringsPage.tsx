@@ -6,6 +6,7 @@ import { useAuth } from "@/features/auth";
 import {
   useAcceptVolunteering,
   useAvailableVolunteerings,
+  useCancelMyVolunteering,
   useStudentVolunteerings,
 } from "@/features/student";
 import { StudentEmptyState } from "@/features/student/components/StudentEmptyState";
@@ -18,6 +19,7 @@ export function StudentVolunteeringsPage() {
   const volunteeringsQuery = useStudentVolunteerings(profile?.studentId);
   const availableQuery = useAvailableVolunteerings();
   const acceptVolunteering = useAcceptVolunteering(profile?.studentId);
+  const cancelVolunteering = useCancelMyVolunteering(profile?.studentId);
   const volunteerings = volunteeringsQuery.data ?? [];
   const availableVolunteerings = availableQuery.data ?? [];
 
@@ -80,6 +82,11 @@ export function StudentVolunteeringsPage() {
                 <StudentErrorState message={acceptVolunteering.error.message} />
               </div>
             ) : null}
+            {cancelVolunteering.error ? (
+              <div className="mb-3">
+                <StudentErrorState message={cancelVolunteering.error.message} />
+              </div>
+            ) : null}
             {!volunteeringsQuery.isLoading && volunteerings.length === 0 ? (
               <StudentEmptyState title="Você ainda não aceitou voluntariados." />
             ) : null}
@@ -103,6 +110,26 @@ export function StudentVolunteeringsPage() {
                     <p className="mt-2 text-sm text-muted-foreground">
                       Prazo para concluir: {formatDateTime(volunteering.dueAt)}
                     </p>
+                  ) : null}
+
+                  {volunteering.status === "accepted" ? (
+                    <Button
+                      className="mt-3"
+                      disabled={cancelVolunteering.isPending}
+                      onClick={() => {
+                        const confirmed = window.confirm(
+                          "Deseja desistir deste voluntariado? O local voltara para a lista."
+                        );
+                        if (confirmed) {
+                          cancelVolunteering.mutate(volunteering.id);
+                        }
+                      }}
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                    >
+                      Desistir
+                    </Button>
                   ) : null}
 
                   {volunteering.completedAt ? (
