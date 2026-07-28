@@ -1,11 +1,11 @@
 # ScaleXClean 
-!Projeto Experimental - Vibe Code!
 
-ScaleXClean e um sistema web desenvolvido como projeto academico para a
-faculdade, com foco na Casa Masculina da AMF. Ele foi baseado em um problema
+"Iniciei esse projeto com a proposta de solucionar um problema do meu cotidiano e de meus colegas, moramos em uma casa do estudante (república) e enfrentamos problemas com o sistema de escala de limpeza e seu funcionamento -  com isso pensei em uma forma de automatizá-lo e melhorá-lo. O projeto está em desenvolvimento, apesar de estar funcional e bonito, têm alguns pequenos detalhes de funcionamento."
+
+Batizei-o de ScaleXClean (Escala Limpa) ele é um sistema web desenvolvido como projeto acadêmico para a minha 
+faculdade, com foco na Casa do Estudante. Ele foi baseado em um problema
 real encontrado no local: a necessidade de organizar melhor as escalas de
-limpeza, o acompanhamento das tarefas, as faltas, as justificativas, as
-advertencias e os voluntariados.
+limpeza, o acompanhamento das tarefas, as faltas, as justificativas, etc.
 
 O projeto atende dois perfis principais: administrador e aluno. O administrador
 acompanha a escala semanal, valida limpezas, gerencia alunos, analisa
