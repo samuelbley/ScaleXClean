@@ -1,4 +1,4 @@
-# ScaleXClean
+# ScaleXClean !Projeto Experimental- Vibe Code!
 
 ScaleXClean e um sistema web desenvolvido como projeto academico para a
 faculdade, com foco na Casa Masculina da AMF. Ele foi baseado em um problema
